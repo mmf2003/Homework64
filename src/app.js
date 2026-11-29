@@ -15,6 +15,7 @@ import usersRoutes from "./routes/usersRoutes.js";
 import articlesRoutes from "./routes/articlesRoutes.js";
 import themeRoutes from "./routes/themeRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import protectedRoutes from "./routes/protectedRoutes.js";
 
 // Middleware.
 import { requestLogger } from "./middleware/requestLogger.js";
@@ -84,6 +85,7 @@ app.get("/passport-test", (req, res) => {
 });
 
 // Application routes.
+app.use("/protected", protectedRoutes);
 app.use("/", rootRoutes);
 app.use("/users", usersRoutes);
 app.use("/articles", articlesRoutes);

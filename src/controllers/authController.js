@@ -1,15 +1,26 @@
-import {
-    createAccount,
-    findAccountByEmail,
-    verifyPassword,
-} from "../models/authModel.js";
+import passport from "../config/passport.js";
 
-import { generateToken, setAuthCookie, clearAuthCookie } from "../utils/jwt.js";
+import { createAccount, findAccountByEmail } from "../models/authModel.js";
 
-// Registration page.
-export function showRegister(req, res) {
+// Return safe user data without password hash.
+function getSafeUser(account) {
+    return {
+        id: account.id,
+        name: account.name,
+        email: account.email,
+        role: account.role,
+        createdAt: account.createdAt,
+    };
+}
+
+// Render registration page.
+export function getRegisterPage(req, res) {
+    if (req.isAuthenticated()) {
+        return res.redirect("/auth/profile");
+    }
+
     return res.render("ejs/register.ejs", {
-        title: "Create Account",
+        title: "Register",
         error: null,
         formData: {
             name: "",
@@ -18,87 +29,84 @@ export function showRegister(req, res) {
     });
 }
 
-// Register a new account.
+// Register a new user.
 export async function register(req, res, next) {
     try {
-        const { name, email, password, confirmPassword } = req.body ?? {};
+        const { name, email, password } = req.body ?? {};
 
         const formData = {
             name: typeof name === "string" ? name.trim() : "",
             email: typeof email === "string" ? email.trim().toLowerCase() : "",
         };
 
-        function renderError(message, status = 400) {
-            return res.status(status).render("ejs/register.ejs", {
-                title: "Create Account",
-                error: message,
+        if (
+            typeof name !== "string" ||
+            typeof email !== "string" ||
+            typeof password !== "string"
+        ) {
+            return res.status(400).render("ejs/register.ejs", {
+                title: "Register",
+                error: "All fields are required.",
                 formData,
             });
         }
 
+        const normalizedName = formData.name;
+        const normalizedEmail = formData.email;
+
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
         if (
-            !formData.name ||
-            !formData.email ||
-            typeof password !== "string" ||
-            typeof confirmPassword !== "string" ||
-            !password ||
-            !confirmPassword
+            normalizedName.length < 2 ||
+            normalizedName.length > 100 ||
+            !emailPattern.test(normalizedEmail) ||
+            password.length < 8 ||
+            Buffer.byteLength(password, "utf8") > 72
         ) {
-            return renderError("All fields are required.");
+            return res.status(400).render("ejs/register.ejs", {
+                title: "Register",
+                error: "Enter a valid name, email and password (minimum 8 characters, maximum 72 bytes).",
+                formData,
+            });
         }
 
-        if (formData.name.length < 2 || formData.name.length > 100) {
-            return renderError(
-                "Name must contain between 2 and 100 characters.",
-            );
-        }
+        const existingAccount = await findAccountByEmail(normalizedEmail);
 
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-        if (formData.email.length > 254 || !emailRegex.test(formData.email)) {
-            return renderError("Please enter a valid email address.");
-        }
-
-        if (password.length < 8) {
-            return renderError("Password must contain at least 8 characters.");
-        }
-
-        if (Buffer.byteLength(password, "utf8") > 72) {
-            return renderError("Password is too long.");
-        }
-
-        if (password !== confirmPassword) {
-            return renderError("Passwords do not match.");
-        }
-
-        if (findAccountByEmail(formData.email)) {
-            return renderError("Email is already registered.", 409);
+        if (existingAccount) {
+            return res.status(409).render("ejs/register.ejs", {
+                title: "Register",
+                error: "Email is already registered.",
+                formData,
+            });
         }
 
         const account = await createAccount({
-            name: formData.name,
-            email: formData.email,
+            name: normalizedName,
+            email: normalizedEmail,
             password,
         });
 
-        if (!account) {
-            return renderError("Email is already registered.", 409);
-        }
+        // Automatically authenticate the registered user.
+        req.login(getSafeUser(account), (error) => {
+            if (error) {
+                return next(error);
+            }
 
-        const token = generateToken(account);
-
-        setAuthCookie(res, token);
-
-        return res.redirect(303, "/auth/profile");
+            return res.redirect(303, "/auth/profile");
+        });
     } catch (error) {
         return next(error);
     }
 }
 
-// Login page.
-export function showLogin(req, res) {
+// Render login page.
+export function getLoginPage(req, res) {
+    if (req.isAuthenticated()) {
+        return res.redirect("/auth/profile");
+    }
+
     return res.render("ejs/login.ejs", {
-        title: "Sign In",
+        title: "Login",
         error: null,
         formData: {
             email: "",
@@ -106,74 +114,108 @@ export function showLogin(req, res) {
     });
 }
 
-// Authenticate an existing account.
-export async function login(req, res, next) {
-    try {
-        const { email, password } = req.body ?? {};
+// Authenticate user with Passport.
+export function login(req, res, next) {
+    const { email, password } = req.body ?? {};
 
-        const formData = {
-            email: typeof email === "string" ? email.trim().toLowerCase() : "",
-        };
+    const formData = {
+        email: typeof email === "string" ? email.trim().toLowerCase() : "",
+    };
 
-        function renderError(message, status = 400) {
-            return res.status(status).render("ejs/login.ejs", {
-                title: "Sign In",
-                error: message,
+    if (
+        typeof email !== "string" ||
+        typeof password !== "string" ||
+        !formData.email ||
+        !password ||
+        Buffer.byteLength(password, "utf8") > 72
+    ) {
+        return res.status(400).render("ejs/login.ejs", {
+            title: "Login",
+            error: "Valid email and password are required.",
+            formData,
+        });
+    }
+
+    return passport.authenticate("local", (error, user, info) => {
+        if (error) {
+            return next(error);
+        }
+
+        if (!user) {
+            return res.status(401).render("ejs/login.ejs", {
+                title: "Login",
+                error: info?.message || "Invalid email or password.",
                 formData,
             });
         }
 
-        if (!formData.email || typeof password !== "string" || !password) {
-            return renderError("All fields are required.");
-        }
+        req.login(user, (loginError) => {
+            if (loginError) {
+                return next(loginError);
+            }
 
-        if (
-            formData.email.length > 254 ||
-            Buffer.byteLength(password, "utf8") > 72
-        ) {
-            return renderError("Invalid email or password.", 401);
-        }
-
-        const account = findAccountByEmail(formData.email);
-
-        if (!account) {
-            return renderError("Invalid email or password.", 401);
-        }
-
-        const isValidPassword = await verifyPassword(
-            password,
-            account.passwordHash,
-        );
-
-        if (!isValidPassword) {
-            return renderError("Invalid email or password.", 401);
-        }
-
-        const token = generateToken(account);
-
-        setAuthCookie(res, token);
-
-        return res.redirect(303, "/auth/profile");
-    } catch (error) {
-        return next(error);
-    }
+            return res.redirect(303, "/auth/profile");
+        });
+    })(req, res, next);
 }
 
-// Render private account profile.
-export function showProfile(req, res) {
-    res.set("Cache-Control", "no-store");
-
+// Render authenticated user profile.
+export function getProfile(req, res) {
     return res.render("ejs/profile.ejs", {
-        title: "My Profile",
+        title: "Profile",
         user: req.user,
+        currentUser: req.user,
+        message: null,
+        error: null,
     });
 }
 
-// Logout current user.
-export function logout(req, res) {
-    clearAuthCookie(res);
+// Return authenticated user as JSON.
+export function getMe(req, res) {
+    return res.json({
+        user: getSafeUser(req.user),
+    });
+}
 
-    res.set("Cache-Control", "no-store");
+// Administrator route.
+export function getAdmin(req, res) {
+    if (req.user.role !== "admin") {
+        return res.status(403).json({
+            message: "Access denied.",
+        });
+    }
 
-    return res.redirect(303, "/auth/login");
+    return res.json({
+        message: "Admin access granted.",
+    });
+}
+
+// Logout and destroy the server-side session.
+export function logout(req, res, next) {
+    req.logout((error) => {
+        if (error) {
+            return next(error);
+        }
+
+        req.session.destroy((sessionError) => {
+            if (sessionError) {
+                return next(sessionError);
+            }
+
+            const cookieOptions = {
+                httpOnly: true,
+                secure: process.env.NODE_ENV === "production",
+                sameSite: "lax",
+                path: "/",
+            };
+
+            // Remove session cookie.
+            res.clearCookie("sessionId", cookieOptions);
+
+            // Remove legacy JWT cookie.
+            res.clearCookie("accessToken", cookieOptions);
+
+            return res.redirect(303, "/auth/login");
+        });
+    });
 }

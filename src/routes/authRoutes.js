@@ -1,51 +1,38 @@
 import { Router } from "express";
 
 import {
-    showRegister,
+    getRegisterPage,
     register,
-    showLogin,
+    getLoginPage,
     login,
-    showProfile,
+    getProfile,
+    getMe,
+    getAdmin,
     logout,
 } from "../controllers/authController.js";
 
-import {
-    requireAuth,
-    requireRole,
-    requirePageAuth,
-    guestOnly,
-} from "../middleware/authMiddleware.js";
+import { requireAuth, requirePageAuth } from "../middleware/requireAuth.js";
 
 const router = Router();
 
 // Registration.
-router.get("/register", guestOnly, showRegister);
-router.post("/register", guestOnly, register);
+router.get("/register", getRegisterPage);
+router.post("/register", register);
 
-// Authentication.
-router.get("/login", guestOnly, showLogin);
-router.post("/login", guestOnly, login);
+// Login.
+router.get("/login", getLoginPage);
+router.post("/login", login);
 
-// Private profile.
-router.get("/profile", requirePageAuth, showProfile);
+// Protected profile page.
+router.get("/profile", requirePageAuth, getProfile);
+
+// Protected API route.
+router.get("/me", requireAuth, getMe);
+
+// Administrator route.
+router.get("/admin", requireAuth, getAdmin);
 
 // Logout.
 router.post("/logout", logout);
-
-// Current authenticated user.
-router.get("/me", requireAuth, (req, res) => {
-    res.set("Cache-Control", "no-store");
-
-    return res.json({
-        user: req.user,
-    });
-});
-
-// Admin-only route.
-router.get("/admin", requireAuth, requireRole("admin"), (req, res) => {
-    return res.json({
-        message: "Admin access granted.",
-    });
-});
 
 export default router;
