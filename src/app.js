@@ -5,17 +5,18 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import cookieParser from "cookie-parser";
 
-// Configuration
+// Configuration.
 import { sessionConfig } from "./config/session.js";
+import passport from "./config/passport.js";
 
-// Routes
+// Routes.
 import rootRoutes from "./routes/rootRoutes.js";
 import usersRoutes from "./routes/usersRoutes.js";
 import articlesRoutes from "./routes/articlesRoutes.js";
 import themeRoutes from "./routes/themeRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 
-// Middleware
+// Middleware.
 import { requestLogger } from "./middleware/requestLogger.js";
 import { themeMiddleware } from "./middleware/themeMiddleware.js";
 
@@ -23,34 +24,47 @@ import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
 
+// Project paths.
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const projectRoot = path.resolve(__dirname, "..");
 
-// View engine configuration
+// View engine configuration.
 app.set("view engine", "pug");
 app.set("views", path.join(projectRoot, "views"));
 
-// Static files
+// Static files.
 app.use(express.static(path.join(projectRoot, "public")));
 
-// Request logger
+// Request logger.
 app.use(requestLogger);
 
-// Body parsers
+// Body parsers.
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Cookie parser
+// Cookie parser.
 app.use(cookieParser());
 
-// Express Session
+// Express Session.
 app.use(sessionConfig);
 
-// Theme middleware
+// Passport initialization.
+app.use(passport.initialize());
+
+// Restore authenticated user from session.
+app.use(passport.session());
+
+// Theme middleware.
 app.use(themeMiddleware);
 
-// Temporary session test route
+// Current user for PUG and EJS templates.
+app.use((req, res, next) => {
+    res.locals.currentUser = req.user ?? null;
+    next();
+});
+
+// Temporary session test route.
 app.get("/session-test", (req, res) => {
     req.session.views = (req.session.views || 0) + 1;
 
@@ -60,14 +74,23 @@ app.get("/session-test", (req, res) => {
     });
 });
 
-// Routes
+// Temporary Passport test route.
+app.get("/passport-test", (req, res) => {
+    return res.json({
+        message: "Passport is initialized",
+        authenticated: req.isAuthenticated(),
+        user: req.user ?? null,
+    });
+});
+
+// Application routes.
 app.use("/", rootRoutes);
 app.use("/users", usersRoutes);
 app.use("/articles", articlesRoutes);
 app.use("/theme", themeRoutes);
 app.use("/auth", authRoutes);
 
-// Error handling
+// Error handling.
 app.use(notFoundHandler);
 app.use(errorHandler);
 
