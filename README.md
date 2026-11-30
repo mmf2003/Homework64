@@ -1,209 +1,249 @@
-# Homework 63 — Cookies and JWT Authentication
+# Homework64 — Passport.js Authentication & Express Sessions
 
 ![Node.js](https://img.shields.io/badge/Node.js-339933?logo=nodedotjs&logoColor=white)
 ![Express.js](https://img.shields.io/badge/Express.js-000000?logo=express&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
-![JWT](https://img.shields.io/badge/Authentication-JWT-blue)
-![Tests](https://img.shields.io/badge/tests-107%20passed-brightgreen)
-![Status](https://img.shields.io/badge/status-completed-brightgreen)
+![Passport.js](https://img.shields.io/badge/Passport.js-34E27A?logo=passport&logoColor=black)
+![Tests](https://img.shields.io/badge/Tests-183%20passed-brightgreen)
+![Status](https://img.shields.io/badge/Status-Completed-success)
 
-## Description
+## Project Description
 
-A Node.js and Express application demonstrating cookie management, JWT authentication, role-based access control (RBAC), and server-side rendering using PUG and EJS.
+An Express.js web application implementing session-based authentication using Passport.js and the Local Strategy.
 
-The project extends Homework 62 with authentication, user preferences, protected routes, and automated integration tests.
+This project extends Homework63 by replacing JWT-based authentication with Passport.js and server-side sessions managed by express-session.
+
+The application includes user registration, login, logout, protected routes, role-based access control, user and article management, dynamic Pug and EJS templates, and automated testing.
 
 ## Features
 
-- Express.js and MVC architecture
-- Server-side rendering with PUG and EJS
-- Custom favicon
-- Cookie management using cookie-parser
-- Persistent light and dark themes
-- User registration and login
-- Password hashing with bcryptjs
-- JWT authentication using HttpOnly cookies
-- Role-based access control (User and Admin)
-- Protected routes and authentication middleware
-- User profile and logout
-- Dynamic navigation based on authentication status
-- Article CRUD operations
-- Input validation and error handling
-- Session management
-- Responsive dashboard
-- 107 successfully passed automated tests
+- User registration with input validation.
+- Email and password authentication.
+- Passport Local Strategy.
+- Password hashing using bcryptjs.
+- User serialization and deserialization.
+- Server-side session management.
+- HttpOnly, Secure and SameSite cookie configuration.
+- Automatic authentication after registration.
+- Persistent authentication during the session lifetime.
+- Protected routes.
+- Role-Based Access Control (RBAC).
+- Administrator account initialization.
+- Users and articles management.
+- Personal user profile.
+- Light and dark theme switching.
+- Dynamic navigation based on authentication status.
+- Pug and EJS template engines.
+- Centralized error handling.
+- Request logging.
+- Automated integration and unit testing.
+- Code coverage analysis.
 
 ## Technologies
 
-- Node.js
-- Express.js
-- JavaScript (ES Modules)
-- PUG
-- EJS
-- CSS
-- cookie-parser
-- jsonwebtoken
-- bcryptjs
-- dotenv
-- Supertest
-- Node.js Test Runner
+| Technology          | Purpose                           |
+| ------------------- | --------------------------------- |
+| Node.js             | JavaScript runtime                |
+| Express.js          | Web application framework         |
+| Passport.js         | Authentication middleware         |
+| passport-local      | Email and password authentication |
+| express-session     | Session management                |
+| bcryptjs            | Password hashing                  |
+| cookie-parser       | Cookie processing                 |
+| dotenv              | Environment configuration         |
+| Pug                 | Template engine                   |
+| EJS                 | Template engine                   |
+| Supertest           | HTTP integration testing          |
+| Node.js Test Runner | Automated testing                 |
+| CSS                 | Application styling               |
 
 ## Installation
 
 Clone the repository:
 
 ```bash
-git clone https://github.com/mmf2003/Homework63.git
-cd Homework63
+git clone https://github.com/mmf2003/Homework64.git
+cd Homework64
+```
+
+Install dependencies:
+
+```bash
 npm install
 ```
+
+## Environment Variables
 
 Create a `.env` file in the project root:
 
 ```env
 PORT=3000
 NODE_ENV=development
-JWT_SECRET=your_secret_key
-JWT_EXPIRES_IN=1h
+
+SESSION_SECRET=your_generated_session_secret
+SESSION_MAX_AGE=604800000
+
+ADMIN_NAME=Administrator
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=your_secure_admin_password
 ```
 
-Generate a secure JWT secret:
+Generate a secure session secret:
 
 ```bash
 node -e "console.log(require('node:crypto').randomBytes(64).toString('hex'))"
 ```
 
-Replace `your_secret_key` with the generated secret.
+Copy the generated value into `SESSION_SECRET`.
 
-Start the application:
+The default session lifetime is seven days (604800000 milliseconds).
+
+The `.env` file must not be committed to the repository.
+
+## Running the Application
+
+Start the server:
 
 ```bash
 npm start
 ```
 
-Open in your browser:
+Start the development server:
+
+```bash
+npm run dev
+```
+
+Open the application:
 
 ```text
 http://localhost:3000
 ```
 
-## Available Scripts
+## Authentication Flow
 
-| Command                 | Description                  |
-| ----------------------- | ---------------------------- |
-| `npm start`             | Start the application        |
-| `npm run dev`           | Start in development mode    |
-| `npm test`              | Run all automated tests      |
-| `npm run test:coverage` | Run tests with code coverage |
+1. The user submits the registration or login form.
+2. Registration data is validated and the password is securely hashed.
+3. Passport Local Strategy verifies the user's credentials during login.
+4. Passport serializes the authenticated user's ID.
+5. Express-session stores authentication information on the server.
+6. The browser receives a session identifier in an HttpOnly cookie.
+7. Passport deserializes the user on subsequent requests.
+8. Protected middleware verifies the authentication status.
+9. Logout destroys the session and clears the session cookie.
 
 ## Application Routes
 
-### Authentication
+### Public Routes
 
-| Method | Route          | Access        |
-| ------ | -------------- | ------------- |
-| GET    | /auth/register | Public        |
-| POST   | /auth/register | Public        |
-| GET    | /auth/login    | Public        |
-| POST   | /auth/login    | Public        |
-| GET    | /auth/profile  | Authenticated |
-| GET    | /auth/me       | Authenticated |
-| GET    | /auth/admin    | Admin         |
-| POST   | /auth/logout   | Logout        |
+| Method | Route                  | Description              |
+| ------ | ---------------------- | ------------------------ |
+| GET    | `/`                    | Application entry point  |
+| GET    | `/users`               | Display all users        |
+| GET    | `/users/:userId`       | Display user details     |
+| GET    | `/articles`            | Display all articles     |
+| GET    | `/articles/:articleId` | Display article details  |
+| GET    | `/favicon.ico`         | Application favicon      |
+| POST   | `/theme`               | Change application theme |
 
-### Users
+### Authentication Routes
 
-| Method | Route          | Access |
-| ------ | -------------- | ------ |
-| GET    | /users         | Public |
-| GET    | /users/:userId | Public |
-| POST   | /users         | Admin  |
-| PUT    | /users/:userId | Admin  |
-| DELETE | /users/:userId | Admin  |
+| Method | Route            | Description                    |
+| ------ | ---------------- | ------------------------------ |
+| GET    | `/auth/register` | Display registration form      |
+| POST   | `/auth/register` | Register a new account         |
+| GET    | `/auth/login`    | Display login form             |
+| POST   | `/auth/login`    | Authenticate using Passport    |
+| POST   | `/auth/logout`   | Logout and destroy the session |
 
-### Articles
+### Protected Routes
 
-| Method | Route                | Access |
-| ------ | -------------------- | ------ |
-| GET    | /articles            | Public |
-| GET    | /articles/:articleId | Public |
-| POST   | /articles            | Admin  |
-| PUT    | /articles/:articleId | Admin  |
-| DELETE | /articles/:articleId | Admin  |
+| Method | Route           | Description                    |
+| ------ | --------------- | ------------------------------ |
+| GET    | `/protected`    | Verify authenticated access    |
+| GET    | `/auth/profile` | Display personal profile       |
+| GET    | `/auth/me`      | Return authenticated user data |
 
-### Theme
+### Administrator Routes
 
-| Method | Route  | Access |
-| ------ | ------ | ------ |
-| POST   | /theme | Public |
+| Method | Route                  | Description                 |
+| ------ | ---------------------- | --------------------------- |
+| GET    | `/auth/admin`          | Verify administrator access |
+| POST   | `/users`               | Create a user               |
+| PUT    | `/users/:userId`       | Update a user               |
+| DELETE | `/users/:userId`       | Delete a user               |
+| POST   | `/articles`            | Create an article           |
+| PUT    | `/articles/:articleId` | Update an article           |
+| DELETE | `/articles/:articleId` | Delete an article           |
 
-## Authentication and Security
+## Role-Based Access Control
 
-- Passwords are hashed using bcryptjs.
-- JWT tokens are stored in HttpOnly cookies.
-- JWT middleware validates authentication tokens.
-- Role-based middleware restricts administrative operations.
-- Invalid and expired tokens are rejected.
-- Public registration cannot grant administrator privileges.
-- Sensitive configuration is stored in environment variables.
-- Password hashes are excluded from authentication responses.
-- Logout clears the authentication cookie.
-- Theme preferences are preserved after logout.
+| Permission              | Guest | User | Admin |
+| ----------------------- | ----- | ---- | ----- |
+| Browse users            | Yes   | Yes  | Yes   |
+| Read articles           | Yes   | Yes  | Yes   |
+| Change theme            | Yes   | Yes  | Yes   |
+| Access personal profile | No    | Yes  | Yes   |
+| Access protected route  | No    | Yes  | Yes   |
+| Manage users            | No    | No   | Yes   |
+| Manage articles         | No    | No   | Yes   |
+| Access admin route      | No    | No   | Yes   |
+
+## Security
+
+The application implements the following security mechanisms:
+
+- Password hashing with bcryptjs.
+- Password length and input validation.
+- Duplicate account prevention.
+- Server-side authentication sessions.
+- HttpOnly session cookies.
+- Secure cookies in production.
+- SameSite=Lax cookie configuration.
+- Session destruction during logout.
+- Role-based access control.
+- Environment-based secret management.
+- Protection against unsafe theme redirects.
+- Sanitized authentication responses.
+- Centralized error handling.
+
+Production environments require HTTPS for Secure session cookies.
+
+## Project Structure
+
+```text
+Homework64/
+├── public/
+│   ├── css/
+│   └── favicon.ico
+├── src/
+│   ├── config/
+│   │   ├── passport.js
+│   │   ├── seedAdmin.js
+│   │   └── session.js
+│   ├── controllers/
+│   ├── data/
+│   ├── middleware/
+│   ├── models/
+│   ├── routes/
+│   └── app.js
+├── tests/
+│   ├── homework64.test.js
+│   └── coverage.test.js
+├── views/
+│   ├── ejs/
+│   └── pug/
+├── .gitignore
+├── package.json
+├── package-lock.json
+├── server.js
+├── test.js
+└── README.md
+```
 
 ## Testing
 
-The application includes automated integration tests using the Node.js Test Runner and Supertest.
-
-### Test Files
-
-```text
-test.js
-tests/
-└── homework63.test.js
-```
-
-### Test Coverage Areas
-
-- Public routes and HTML templates
-- Static files and favicon
-- Cookies and theme persistence
-- User registration and login
-- Password hashing
-- JWT authentication and validation
-- Role-based access control
-- Protected routes
-- Article CRUD operations
-- User profile and logout
-- Session management
-- Dynamic navigation
-- Input validation and error handling
-
-### Test Results
-
-| Metric         |       Result |
-| -------------- | -----------: |
-| Total tests    |          107 |
-| Passed         |          107 |
-| Failed         |            0 |
-| Suites         |            7 |
-| Cancelled      |            0 |
-| Skipped        |            0 |
-| Todo           |            0 |
-| Pass rate      |         100% |
-| Execution time | 5.97 seconds |
-
-```text
-ℹ tests 107
-ℹ suites 7
-ℹ pass 107
-ℹ fail 0
-ℹ cancelled 0
-ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms 5971.6831
-```
-
-All 107 tests passed successfully.
+The application uses the built-in Node.js Test Runner and Supertest for automated unit and integration testing.
 
 Run all tests:
 
@@ -211,24 +251,125 @@ Run all tests:
 npm test
 ```
 
-Run code coverage:
+Run advanced coverage tests:
+
+```bash
+node --test tests/coverage.test.js
+```
+
+Generate a code coverage report:
 
 ```bash
 npm run test:coverage
 ```
 
-## Limitations
+### Test Coverage Areas
 
-This is an educational project.
+- Public and protected routes.
+- User registration and validation.
+- Passport Local Strategy.
+- Authentication and authorization.
+- User serialization and deserialization.
+- Session persistence.
+- Session cookie security.
+- Administrator initialization.
+- Role-based access control.
+- Users CRUD operations.
+- Articles CRUD operations.
+- Password hashing and verification.
+- Duplicate account prevention.
+- Theme validation and redirects.
+- Static files and template rendering.
+- Error handling.
+- Logout and session destruction.
+- Edge cases and exceptional scenarios.
 
-- Application data is stored in memory and is not persisted in a database.
-- Data is reset when the server restarts.
-- Logout removes the authentication cookie but does not revoke previously issued JWT tokens before their expiration.
+### Final Test Results
+
+| Metric         |        Result |
+| -------------- | ------------: |
+| Total tests    |           183 |
+| Passed         |           183 |
+| Failed         |             0 |
+| Test suites    |            20 |
+| Cancelled      |             0 |
+| Skipped        |             0 |
+| TODO           |             0 |
+| Test pass rate |          100% |
+| Execution time | 23.96 seconds |
+
+```text
+tests 183
+suites 20
+pass 183
+fail 0
+cancelled 0
+skipped 0
+todo 0
+duration_ms 23962.9894
+```
+
+### Testing Improvements
+
+| Metric         | Before | After |
+| -------------- | -----: | ----: |
+| Total tests    |    119 |   183 |
+| Test suites    |     13 |    20 |
+| Passed tests   |    119 |   183 |
+| Failed tests   |      0 |     0 |
+| Test pass rate |   100% |  100% |
+
+64 additional tests were implemented to improve code coverage, validate edge cases and verify security-related functionality.
+
+All 183 automated tests pass successfully.
+
+## Available Scripts
+
+| Command                 | Description                   |
+| ----------------------- | ----------------------------- |
+| `npm start`             | Start the application         |
+| `npm run dev`           | Start development mode        |
+| `npm test`              | Run all automated tests       |
+| `npm run test:coverage` | Generate code coverage report |
+
+## Current Limitations
+
+- User accounts and application data are stored in memory.
+- Sessions use the default express-session MemoryStore.
+- Application data and sessions are reset after a server restart.
+- Production deployment requires a persistent database, a production-ready session store and HTTPS.
+
+## Future Improvements
+
+- PostgreSQL or MongoDB integration.
+- Redis session storage.
+- Google and Facebook OAuth authentication.
+- Email verification.
+- Password recovery.
+- CSRF protection.
+- Rate limiting.
+- Production deployment.
+- CI/CD integration.
 
 ## Project Status
 
-Completed. All automated tests passed successfully.
+**Completed**
+
+All mandatory assignment requirements have been implemented:
+
+- [x] Node.js and Express.js.
+- [x] Passport.js integration.
+- [x] Passport Local Strategy.
+- [x] User registration.
+- [x] User login and logout.
+- [x] Express session management.
+- [x] HttpOnly and Secure cookies.
+- [x] Protected route `/protected`.
+- [x] Authentication middleware.
+- [x] Automated testing.
+- [x] Advanced code coverage testing.
+- [x] Project documentation.
 
 ## Author
 
-GitHub: https://github.com/mmf2003/Homework63.git
+**GitHub:** https://github.com/mmf2003/Homework64.git
