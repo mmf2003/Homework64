@@ -1,3 +1,4 @@
+import "dotenv/config";
 import session from "express-session";
 
 const SESSION_SECRET = process.env.SESSION_SECRET;
@@ -6,8 +7,8 @@ const SESSION_MAX_AGE = Number(process.env.SESSION_MAX_AGE || 604800000);
 
 const isProduction = process.env.NODE_ENV === "production";
 
-if (!SESSION_SECRET) {
-    throw new Error("SESSION_SECRET is not defined");
+if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
+    throw new Error("SESSION_SECRET is missing or too short.");
 }
 
 if (!Number.isSafeInteger(SESSION_MAX_AGE) || SESSION_MAX_AGE <= 0) {

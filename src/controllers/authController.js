@@ -2,7 +2,7 @@ import passport from "../config/passport.js";
 
 import { createAccount, findAccountByEmail } from "../models/authModel.js";
 
-// Return safe user data without password hash.
+// Return safe user data.
 function getSafeUser(account) {
     return {
         id: account.id,
@@ -16,7 +16,7 @@ function getSafeUser(account) {
 // Render registration page.
 export function getRegisterPage(req, res) {
     if (req.isAuthenticated()) {
-        return res.redirect("/auth/profile");
+        return res.redirect(303, "/auth/profile");
     }
 
     return res.render("ejs/register.ejs", {
@@ -32,61 +32,72 @@ export function getRegisterPage(req, res) {
 // Register a new user.
 export async function register(req, res, next) {
     try {
-        const { name, email, password } = req.body ?? {};
+        const { name, email, password, confirmPassword } = req.body ?? {};
 
         const formData = {
             name: typeof name === "string" ? name.trim() : "",
             email: typeof email === "string" ? email.trim().toLowerCase() : "",
         };
 
+        function renderError(status, message) {
+            return res.status(status).render("ejs/register.ejs", {
+                title: "Register",
+                error: message,
+                formData,
+            });
+        }
+
         if (
             typeof name !== "string" ||
             typeof email !== "string" ||
-            typeof password !== "string"
+            typeof password !== "string" ||
+            typeof confirmPassword !== "string"
         ) {
-            return res.status(400).render("ejs/register.ejs", {
-                title: "Register",
-                error: "All fields are required.",
-                formData,
-            });
+            return renderError(400, "All fields are required.");
         }
-
-        const normalizedName = formData.name;
-        const normalizedEmail = formData.email;
 
         const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-        if (
-            normalizedName.length < 2 ||
-            normalizedName.length > 100 ||
-            !emailPattern.test(normalizedEmail) ||
-            password.length < 8 ||
-            Buffer.byteLength(password, "utf8") > 72
-        ) {
-            return res.status(400).render("ejs/register.ejs", {
-                title: "Register",
-                error: "Enter a valid name, email and password (minimum 8 characters, maximum 72 bytes).",
-                formData,
-            });
+        if (formData.name.length < 2 || formData.name.length > 100) {
+            return renderError(
+                400,
+                "Name must contain between 2 and 100 characters.",
+            );
         }
 
-        const existingAccount = await findAccountByEmail(normalizedEmail);
+        if (!emailPattern.test(formData.email) || formData.email.length > 254) {
+            return renderError(400, "Enter a valid email address.");
+        }
+
+        if (password.length < 8 || Buffer.byteLength(password, "utf8") > 72) {
+            return renderError(
+                400,
+                "Password must contain at least 8 characters and no more than 72 bytes.",
+            );
+        }
+
+        if (password !== confirmPassword) {
+            return renderError(400, "Passwords do not match.");
+        }
+
+        const existingAccount = await findAccountByEmail(formData.email);
 
         if (existingAccount) {
-            return res.status(409).render("ejs/register.ejs", {
-                title: "Register",
-                error: "Email is already registered.",
-                formData,
-            });
+            return renderError(409, "Email is already registered.");
         }
 
         const account = await createAccount({
-            name: normalizedName,
-            email: normalizedEmail,
+            name: formData.name,
+            email: formData.email,
             password,
         });
 
-        // Automatically authenticate the registered user.
+        // Handle concurrent duplicate registration.
+        if (!account) {
+            return renderError(409, "Email is already registered.");
+        }
+
+        // Authenticate the registered user.
         req.login(getSafeUser(account), (error) => {
             if (error) {
                 return next(error);
@@ -102,7 +113,7 @@ export async function register(req, res, next) {
 // Render login page.
 export function getLoginPage(req, res) {
     if (req.isAuthenticated()) {
-        return res.redirect("/auth/profile");
+        return res.redirect(303, "/auth/profile");
     }
 
     return res.render("ejs/login.ejs", {
@@ -126,6 +137,7 @@ export function login(req, res, next) {
         typeof email !== "string" ||
         typeof password !== "string" ||
         !formData.email ||
+        formData.email.length > 254 ||
         !password ||
         Buffer.byteLength(password, "utf8") > 72
     ) {
@@ -179,18 +191,12 @@ export function getMe(req, res) {
 
 // Administrator route.
 export function getAdmin(req, res) {
-    if (req.user.role !== "admin") {
-        return res.status(403).json({
-            message: "Access denied.",
-        });
-    }
-
     return res.json({
         message: "Admin access granted.",
     });
 }
 
-// Logout and destroy the server-side session.
+// Logout and destroy server-side session.
 export function logout(req, res, next) {
     req.logout((error) => {
         if (error) {
@@ -202,18 +208,12 @@ export function logout(req, res, next) {
                 return next(sessionError);
             }
 
-            const cookieOptions = {
+            res.clearCookie("sessionId", {
                 httpOnly: true,
                 secure: process.env.NODE_ENV === "production",
                 sameSite: "lax",
                 path: "/",
-            };
-
-            // Remove session cookie.
-            res.clearCookie("sessionId", cookieOptions);
-
-            // Remove legacy JWT cookie.
-            res.clearCookie("accessToken", cookieOptions);
+            });
 
             return res.redirect(303, "/auth/login");
         });

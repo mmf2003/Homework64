@@ -1,7 +1,7 @@
 {
     "name": "homework64",
     "version": "1.0.0",
-    "description": "Express.js MVC Server with Middleware",
+    "description": "Express MVC Server with Passport.js Session Authentication",
     "main": "server.js",
     "type": "module",
     "scripts": {
@@ -18,7 +18,6 @@
         "ejs": "^7.0.2",
         "express": "^5.1.0",
         "express-session": "^1.19.0",
-        "jsonwebtoken": "^9.0.3",
         "passport": "^0.7.0",
         "passport-local": "^1.0.0",
         "pug": "^3.0.4"

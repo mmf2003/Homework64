@@ -7,11 +7,6 @@ const PORT = process.env.PORT || 3000;
 
 async function startServer() {
     try {
-        // Validate JWT configuration.
-        if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-            throw new Error("JWT_SECRET is missing or too short.");
-        }
-
         // Initialize administrator.
         await seedAdmin();
 

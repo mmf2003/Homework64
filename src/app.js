@@ -53,7 +53,7 @@ app.use(sessionConfig);
 // Passport initialization.
 app.use(passport.initialize());
 
-// Restore authenticated user from session.
+// Restore authenticated user.
 app.use(passport.session());
 
 // Theme middleware.
@@ -62,26 +62,8 @@ app.use(themeMiddleware);
 // Current user for PUG and EJS templates.
 app.use((req, res, next) => {
     res.locals.currentUser = req.user ?? null;
+
     next();
-});
-
-// Temporary session test route.
-app.get("/session-test", (req, res) => {
-    req.session.views = (req.session.views || 0) + 1;
-
-    return res.json({
-        message: "Express session is working",
-        views: req.session.views,
-    });
-});
-
-// Temporary Passport test route.
-app.get("/passport-test", (req, res) => {
-    return res.json({
-        message: "Passport is initialized",
-        authenticated: req.isAuthenticated(),
-        user: req.user ?? null,
-    });
 });
 
 // Application routes.

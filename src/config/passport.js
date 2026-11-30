@@ -2,9 +2,20 @@ import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import bcrypt from "bcryptjs";
 
-import { findAccountByEmail } from "../models/authModel.js";
+import { findAccountByEmail, findAccountById } from "../models/authModel.js";
 
-// Local authentication strategy.
+// Return safe user data.
+function getSafeUser(account) {
+    return {
+        id: account.id,
+        name: account.name,
+        email: account.email,
+        role: account.role,
+        createdAt: account.createdAt,
+    };
+}
+
+// Configure Passport Local Strategy.
 passport.use(
     new LocalStrategy(
         {
@@ -14,6 +25,16 @@ passport.use(
 
         async (email, password, done) => {
             try {
+                if (
+                    typeof email !== "string" ||
+                    typeof password !== "string" ||
+                    Buffer.byteLength(password, "utf8") > 72
+                ) {
+                    return done(null, false, {
+                        message: "Invalid email or password.",
+                    });
+                }
+
                 const normalizedEmail = email.trim().toLowerCase();
 
                 const account = await findAccountByEmail(normalizedEmail);
@@ -35,13 +56,7 @@ passport.use(
                     });
                 }
 
-                return done(null, {
-                    id: account.id,
-                    name: account.name,
-                    email: account.email,
-                    role: account.role,
-                    createdAt: account.createdAt,
-                });
+                return done(null, getSafeUser(account));
             } catch (error) {
                 return done(error);
             }
@@ -49,27 +64,21 @@ passport.use(
     ),
 );
 
-// Serialize authenticated user.
+// Store only the account ID in the session.
 passport.serializeUser((user, done) => {
-    return done(null, user.email);
+    return done(null, user.id);
 });
 
-// Deserialize authenticated user.
-passport.deserializeUser(async (email, done) => {
+// Restore authenticated user from the session.
+passport.deserializeUser(async (id, done) => {
     try {
-        const account = await findAccountByEmail(email);
+        const account = await findAccountById(id);
 
         if (!account) {
             return done(null, false);
         }
 
-        return done(null, {
-            id: account.id,
-            name: account.name,
-            email: account.email,
-            role: account.role,
-            createdAt: account.createdAt,
-        });
+        return done(null, getSafeUser(account));
     } catch (error) {
         return done(error);
     }
