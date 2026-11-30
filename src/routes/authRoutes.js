@@ -13,6 +13,8 @@ import {
 
 import { requireAuth, requirePageAuth } from "../middleware/requireAuth.js";
 
+import { requireRole } from "../middleware/requireRole.js";
+
 const router = Router();
 
 // Registration.
@@ -23,14 +25,14 @@ router.post("/register", register);
 router.get("/login", getLoginPage);
 router.post("/login", login);
 
-// Protected profile page.
+// Protected profile.
 router.get("/profile", requirePageAuth, getProfile);
 
-// Protected API route.
+// Current authenticated user.
 router.get("/me", requireAuth, getMe);
 
 // Administrator route.
-router.get("/admin", requireAuth, getAdmin);
+router.get("/admin", requireRole("admin"), getAdmin);
 
 // Logout.
 router.post("/logout", logout);

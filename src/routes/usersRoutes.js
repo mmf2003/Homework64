@@ -2,41 +2,23 @@ import { Router } from "express";
 
 import {
     getUsers,
-    createUser,
     getUserById,
+    createUser,
     updateUser,
     deleteUser,
 } from "../controllers/usersController.js";
 
-import { requireAuth, requireRole } from "../middleware/authMiddleware.js";
-
-import { validateUser, validateUserId } from "../middleware/validateUser.js";
+import { requireRole } from "../middleware/requireRole.js";
 
 const router = Router();
 
-// Public HTML pages.
+// Public routes.
 router.get("/", getUsers);
+router.get("/:userId", getUserById);
 
-router.get("/:userId", validateUserId, getUserById);
-
-// Protected modification routes.
-router.post("/", requireAuth, requireRole("admin"), validateUser, createUser);
-
-router.put(
-    "/:userId",
-    requireAuth,
-    requireRole("admin"),
-    validateUserId,
-    validateUser,
-    updateUser,
-);
-
-router.delete(
-    "/:userId",
-    requireAuth,
-    requireRole("admin"),
-    validateUserId,
-    deleteUser,
-);
+// Administrator routes.
+router.post("/", requireRole("admin"), createUser);
+router.put("/:userId", requireRole("admin"), updateUser);
+router.delete("/:userId", requireRole("admin"), deleteUser);
 
 export default router;

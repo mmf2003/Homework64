@@ -2,40 +2,23 @@ import { Router } from "express";
 
 import {
     getArticles,
-    createArticle,
     getArticleById,
+    createArticle,
     updateArticle,
     deleteArticle,
 } from "../controllers/articlesController.js";
 
-import { requireAuth, requireRole } from "../middleware/authMiddleware.js";
-
-import { validateArticleId } from "../middleware/checkArticleAccess.js";
+import { requireRole } from "../middleware/requireRole.js";
 
 const router = Router();
 
-// Public HTML pages.
+// Public routes.
 router.get("/", getArticles);
+router.get("/:articleId", getArticleById);
 
-router.get("/:articleId", validateArticleId, getArticleById);
-
-// Protected modification routes.
-router.post("/", requireAuth, requireRole("admin"), createArticle);
-
-router.put(
-    "/:articleId",
-    requireAuth,
-    requireRole("admin"),
-    validateArticleId,
-    updateArticle,
-);
-
-router.delete(
-    "/:articleId",
-    requireAuth,
-    requireRole("admin"),
-    validateArticleId,
-    deleteArticle,
-);
+// Administrator routes.
+router.post("/", requireRole("admin"), createArticle);
+router.put("/:articleId", requireRole("admin"), updateArticle);
+router.delete("/:articleId", requireRole("admin"), deleteArticle);
 
 export default router;
