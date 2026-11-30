@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title><%= article.title %></title>
+    <title><%= article.title %> | Node Dashboard</title>
 
     <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
     <link rel="stylesheet" href="/css/style.css">
@@ -15,6 +15,7 @@
 
     <header class="header">
         <div class="container header-inner">
+
             <h1>Node Dashboard</h1>
 
             <nav>
@@ -23,10 +24,15 @@
 
                 <% if (currentUser) { %>
 
+                    <a href="/protected">Protected</a>
                     <a href="/auth/profile">Profile</a>
 
                     <span class="nav-username">
                         <%= currentUser.name %>
+                    </span>
+
+                    <span class="role-badge">
+                        <%= currentUser.role.toUpperCase() %>
                     </span>
 
                     <form class="logout-form" action="/auth/logout" method="POST">
@@ -44,7 +50,11 @@
 
                 <form class="theme-form" action="/theme" method="POST">
 
-                    <input type="hidden" name="redirectTo" value="<%= currentPath %>">
+                    <input
+                        type="hidden"
+                        name="redirectTo"
+                        value="<%= currentPath %>"
+                    >
 
                     <% if (theme === "dark") { %>
 
